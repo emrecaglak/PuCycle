@@ -1,13 +1,11 @@
 \documentclass[11pt,a4paper]{article}
 
-% --- Packages ---
 \usepackage[margin=2.5cm]{geometry}
 \usepackage[T1]{fontenc}
 \usepackage{lmodern}
 \usepackage{microtype}
 \usepackage{amsmath}
-\usepackage{tikz}
-\usetikzlibrary{arrows.meta, positioning, shapes.geometric}
+\usepackage{graphicx}
 \usepackage{setspace}
 \usepackage{hyperref}
 
@@ -21,25 +19,16 @@
 \setstretch{1.12}
 \pagestyle{plain}
 
-% --- Simple flowchart styles ---
-\tikzset{
-    process/.style={
-        rectangle, rounded corners=3pt,
-        draw=black, line width=0.8pt,
-        text width=8.0cm, minimum height=1.0cm,
-        align=center, inner sep=7pt
-    },
-    flow/.style={-{Stealth[length=2.2mm]}, line width=0.9pt},
-    note/.style={font=\small, align=center}
-}
-
-\title{\textbf{REDOX-CASCADE}\\
-\large Theoretical Modelling of Redox-Assisted PUREX Separation}
-\author{Project Proposal}
+\title{\textbf{A Theoretical Model of Plutonium Extraction, Scrubbing, and Stripping with HAN and Hydrazine Reductants}}
+\author{Emre Caglak\\[2pt]
+\small Gokkusagı Mah. 1163. Cad 14/3\\ Cankaya, Ankara}
 \date{\today}
 
 \begin{document}
 \maketitle
+
+\noindent\textbf{Keywords:} PUREX, liquid--liquid extraction, plutonium redox,
+HAN, hydrazine, stage-wise material balance, process modelling.
 
 \section*{Project Proposal}
 
@@ -50,22 +39,15 @@ The model considers nitric acid, Pu(IV), and Pu(III) in the aqueous and
 organic phases, together with hydroxylamine nitrate (HAN) and hydrazine as
 aqueous-phase reducing agents.
 
-A simplified stoichiometric approach is used to represent the reduction of
-Pu(IV) to Pu(III). The model assumes that one mole of HAN reduces two moles
-of Pu(IV), while one mole of hydrazine reduces four moles of Pu(IV).
-The two reductants are treated as independent contributors, with their
-contributions allocated proportionally according to their available reducing
-capacities when Pu(IV) is limiting. Redox conversion is treated as
-instantaneous and stoichiometrically limited; reaction kinetics and alternative
-reductant oxidation pathways are outside the present model. Proton generation
-is not included in the nitric-acid balance.
-
-The cascade is represented by stage-wise material balances coupled with
-phase-distribution relationships. The extraction, scrubbing, and stripping
-sections are connected through organic-phase transfer and an aqueous
-scrub-raffinate recycle. Numerical methods are used to solve the coupled
-stage equations and estimate component concentration profiles throughout
-the cascade.
+The reduction of Pu(IV) to Pu(III) is represented through a stoichiometric
+description in which conversion is treated as instantaneous and limited by
+the available reducing capacity; reaction kinetics and alternative reductant
+oxidation pathways are outside the present model. The cascade itself is
+described by stage-wise material balances coupled with phase-distribution
+relationships, with the extraction, scrubbing, and stripping sections
+connected through organic-phase transfer and an aqueous scrub-raffinate
+recycle. Numerical methods are used to solve the coupled stage equations and
+to estimate component concentration profiles throughout the cascade.
 
 The resulting computational framework is intended to examine the predicted
 effects of phase distribution, stage configuration, aqueous recycle, and the
@@ -73,37 +55,44 @@ specified redox assumptions on the modelled separation behaviour. It is a
 theoretical study and is not presented as a validated representation of an
 industrial process.
 
-\section*{Conceptual Flowchart}
+\section*{Preliminary Results}
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.92\textwidth]{Fig.png}
+    \caption{Preliminary stage-wise concentration profiles obtained from the
+    current implementation of the model. The profiles are illustrative of the
+    model behaviour and are subject to refinement as the work progresses.}
+    \label{fig:preliminary}
+\end{figure}
+
+Figure~\ref{fig:preliminary} shows preliminary concentration profiles produced
+by the present implementation of the cascade model. These results are
+illustrative and reflect the current state of the model; they are expected to
+be refined as the formulation and numerical treatment are developed further.
+
+\section*{Code and Release Availability}
+
+The complete source code associated with the preliminary results is publicly
+available in the project repository:
 
 \begin{center}
-\begin{tikzpicture}[node distance=8mm]
-    \node[process] (feed) {\textbf{Feed streams}\\
-        Aqueous feed: nitric acid and Pu(IV)\\
-        Lean organic solvent};
-    \node[process, below=of feed] (ext) {\textbf{Extraction section}\\
-        Stage-wise aqueous--organic phase distribution};
-    \node[process, below=of ext] (scrub) {\textbf{Scrubbing section}\\
-        Loaded organic contacts scrub aqueous feed};
-    \node[process, below=of scrub] (strip) {\textbf{Stripping section}\\
-        Organic phase contacts aqueous feed containing HAN and hydrazine};
-    \node[process, below=of strip] (results) {\textbf{Model results}\\
-        Stage concentration profiles and material-balance results};
-
-    \draw[flow] (feed) -- (ext);
-    \draw[flow] (ext) -- (scrub);
-    \draw[flow] (scrub) -- (strip);
-    \draw[flow] (strip) -- (results);
-
-    % Aqueous scrub raffinate recycle, shown simply at the side.
-    \draw[flow] (scrub.west) -- ++(-1.25,0)
-        node[note, midway, left, text width=2.0cm] {Aqueous\\raffinate recycle}
-        |- (ext.west);
-\end{tikzpicture}
+\url{https://github.com/emrecaglak/PuCycle}
 \end{center}
 
+The repository is maintained in the open and is updated as the model evolves.
+A compiled PDF of this proposal is distributed through the repository's
+release page, where the latest version is made available:
+
+\begin{center}
+\url{https://github.com/emrecaglak/PuCycle/releases}
+\end{center}
+
+All materials are publicly accessible, and the release is updated alongside
+the code so that the document and the implementation remain consistent.
+
 \vfill
-\noindent\textit{Scope note:} The flowchart is a conceptual representation of
-the model structure. It does not specify equipment design or operating
-conditions.
+\noindent\textit{Scope note:} The model is a theoretical study. It is not
+presented as a validated representation of an industrial process.
 
 \end{document}
