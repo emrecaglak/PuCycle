@@ -2,50 +2,20 @@ import numpy as np
 import matplotlib.pyplot as plt
 from d import solve_distribution_coefficients
 
-
-# ---------------------------------------------------------------------------
-# Component metadata
-# Order: [HNO3, Pu(IV), Pu(III), HAN, Hydrazine]
-# ---------------------------------------------------------------------------
 COMPONENT_NAMES = ("HNO3", "Pu(IV)", "Pu(III)", "HAN", "Hydrazine")
 N_COMP = len(COMPONENT_NAMES)
 
-# Distribution-coefficient source per component. None -> D = 0 (non-extractable).
 D_KEYS = ("D_H", "D_Pu", "D_Pu3", None, None)
 
-# Per-component convergence scale floor.
 SCALE_FLOOR = np.array([1e-8, 1e-8, 1e-8, 1e-6, 1e-6])
 
-# Used only to hand T_total to d.solve_distribution_coefficients.
 TBP_MOLARITY_PER_FRACTION = 3.6538
 
-# Redox stoichiometry: Pu(IV) reduced per molecule of reductant consumed.
-#   HAN:       2 Pu(IV) + NH3OH+  -> 2 Pu(III) + ...
-#   Hydrazine: 4 Pu(IV) + N2H5+   -> 4 Pu(III) + ...
 PU4_PER_HAN = 2.0
 PU4_PER_HYDRAZINE = 4.0
 
 
 def _redox_sink(h_in, pu4_in, pu3_in, han_in, hyd_in, flow):
-    """
-    Stoichiometric-limited redox sink for one stage, in MOLAR FLOW (mol/h),
-    evaluated at the AQUEOUS INLET composition to the stage.
-
-    Assumptions (explicit):
-      - Pu(IV) + reductant -> Pu(III), instantaneous, stoichiometrically
-        limited by the lesser of available Pu(IV) and reducing capacity.
-      - HAN reduces 2 mol Pu(IV) per mol HAN; hydrazine reduces 4 mol
-        Pu(IV) per mol hydrazine.
-      - When Pu(IV) is limiting, the two reductants share the reduction
-        PROPORTIONALLY to their available capacities (Option A).
-      - Protons released by the reduction are NOT credited to HNO3 (h_a);
-        d_h is returned as 0 (deliberate simplification pending a
-        free-acidity model).
-
-    Returns (d_h, d_pu4, d_pu3, d_han, d_hyd) in mol/h. These are
-    SUBTRACTED from the stage material balance; Pu(III) production is
-    returned as a positive number and negated by the caller.
-    """
     pu4_cap_han = PU4_PER_HAN * han_in
     pu4_cap_hyd = PU4_PER_HYDRAZINE * hyd_in
     total_capacity = pu4_cap_han + pu4_cap_hyd
@@ -53,8 +23,6 @@ def _redox_sink(h_in, pu4_in, pu3_in, han_in, hyd_in, flow):
     if total_capacity <= 0.0 or pu4_in <= 0.0 or flow <= 0.0:
         return 0.0, 0.0, 0.0, 0.0, 0.0
 
-    # Reaction extent is capped by the INLET Pu(IV) available, not the
-    # outlet residual. This is the stoichiometric ceiling at the stage.
     pu4_cap = min(total_capacity, pu4_in)
 
     frac_han = pu4_cap_han / total_capacity
@@ -69,18 +37,6 @@ def _redox_sink(h_in, pu4_in, pu3_in, han_in, hyd_in, flow):
 
 
 def _stage_D(stage_aqueous, tbp_fraction, temperature_offset):
-    """
-    Per-stage distribution coefficients and nitrate salting strength.
-
-    stage_aqueous columns: [HNO3, Pu(IV), Pu(III), HAN, Hydrazine]
-
-    Returns
-    -------
-    D_arr : ndarray, shape (n_stages, 5)
-        Columns: D_H, D_Pu, D_Pu3, 0, 0.
-    na_arr : ndarray, shape (n_stages,)
-        Nitrate salting strength from d.py.
-    """
     tbp_total = TBP_MOLARITY_PER_FRACTION * tbp_fraction
     out = np.zeros_like(stage_aqueous)
     na = np.empty(stage_aqueous.shape[0])
@@ -105,7 +61,6 @@ def _stage_D(stage_aqueous, tbp_fraction, temperature_offset):
 
 
 def _analytic_fixed_D_cascade(x_feed, y_org_feed, D, F, E, N):
-    """Analytic seed for fixed D. For D=0 components this gives x = x_feed."""
     x = np.zeros((N, x_feed.size))
     for c in range(x_feed.size):
         S = E * D[c] / F
@@ -143,18 +98,6 @@ def solve_section(
     aqueous_stage_flows = np.full(N, F_aq)
 
     def _redox_term(xs, x_feed_arr, aqueous_flow, N_stages):
-        """
-        Per-stage redox sink (mol/h) at the AQUEOUS INLET composition.
-
-        The aqueous inlet to stage i is:
-          - the feed, for the bottom stage (i = N-1)
-          - the aqueous leaving the stage above (i+1), for i < N-1
-        This is the composition the reductant actually sees on entry,
-        before any reaction in the stage.
-
-        Returns array of shape (N_stages, 5): SUBTRACTED from the balance
-        (Pu(III) production is a negative entry).
-        """
         sink = np.zeros_like(xs)
         if not redox:
             return sink
@@ -164,7 +107,7 @@ def solve_section(
             inlet_x[:-1] = xs[1:]
 
         for i in range(N_stages):
-            h_in   = inlet_x[i, 0]
+            h_in = inlet_x[i, 0]
             pu4_in = inlet_x[i, 1]
             pu3_in = inlet_x[i, 2]
             han_in = inlet_x[i, 3]
@@ -316,7 +259,6 @@ def extraction_scrub_strip_cascade(
     tbp_fraction, temperature_offset,
     max_outer=200, outer_tol=1e-8,
 ):
-    """Extraction + scrub + strip with scrub-raffinate recycle."""
     x_ext_feed = np.asarray(x_ext_feed, float)
     x_scrub_feed = np.asarray(x_scrub_feed, float)
     x_strip_feed = np.asarray(x_strip_feed, float)
@@ -390,22 +332,16 @@ def extraction_scrub_strip_cascade(
             "outer_iterations": outer + 1}
 
 
-# ---------------------------------------------------------------------------
-# Main
-# Component order: [HNO3, Pu(IV), Pu(III), HAN, Hydrazine]
-# 2x2 grid: Pu(IV), Pu(III) / n_a, parameters
-# ---------------------------------------------------------------------------
 if __name__ == "__main__":
-    N = 9    # extraction stages
-    M = 3    # scrub stages
-    P = 11   # strip stages
+    N = 5
+    M = 4
+    P = 11
 
     F_aq = 0.4
     E_org = 2.0
     S_scrub = 0.8
     S_strip = 2.5
 
-    # Component order: [HNO3, Pu(IV), Pu(III), HAN, Hydrazine]
     aqueous_feed       = np.array([5.50, 0.006, 0.0, 0.0,  0.0])
     scrub_aqueous_feed = np.array([3.00, 0.0,   0.0, 0.0,  0.0])
     strip_aqueous_feed = np.array([0.25, 0.0,   0.0, 0.3, 0.1])
@@ -459,10 +395,9 @@ if __name__ == "__main__":
         ax.grid(True, linestyle="--", alpha=0.5)
         ax.legend()
 
-    _plot_component(axes[0, 0], "Pu(IV)", 1, ytop=1e1)
-    _plot_component(axes[0, 1], "Pu(III)", 2, ytop=1e1)
+    _plot_component(axes[0, 0], "Pu(IV)", 1, ytop=1e-2)
+    _plot_component(axes[0, 1], "Pu(III)", 2, ytop=1e-2)
 
-    # Bottom-left: nitrate salting strength n_a
     na_ax = axes[1, 0]
     na = np.concatenate([s["n_a"] for s, _ in sections])
     na_ax.plot(stage_positions, na,
@@ -470,7 +405,7 @@ if __name__ == "__main__":
                markerfacecolor="none", markersize=8, label="n$_a$")
     na_ax.set_title("Nitrate salting strength n$_a$")
     na_ax.set_xlabel("Stage #")
-    na_ax.set_ylabel("mol/L (nitrate)")
+    na_ax.set_ylabel("Moles per liter in aqueous phase")
     na_ax.set_xticks(stage_positions)
     na_ax.set_xticklabels(stage_labels, rotation=45, ha="right")
     na_ax.axvline(N - 0.5, color="0.5", linestyle=":", linewidth=1)
@@ -478,7 +413,6 @@ if __name__ == "__main__":
     na_ax.grid(True, linestyle="--", alpha=0.5)
     na_ax.legend()
 
-    # Bottom-right: parameter text
     param_ax = axes[1, 1]
     param_ax.axis("off")
 
