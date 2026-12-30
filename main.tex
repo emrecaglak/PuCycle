@@ -1,0 +1,109 @@
+\documentclass[11pt,a4paper]{article}
+
+% --- Packages ---
+\usepackage[margin=2.5cm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{amsmath}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta, positioning, shapes.geometric}
+\usepackage{setspace}
+\usepackage{hyperref}
+
+\hypersetup{
+    colorlinks=true,
+    linkcolor=black,
+    urlcolor=blue,
+    pdftitle={REDOX-CASCADE: Project Proposal}
+}
+
+\setstretch{1.12}
+\pagestyle{plain}
+
+% --- Simple flowchart styles ---
+\tikzset{
+    process/.style={
+        rectangle, rounded corners=3pt,
+        draw=black, line width=0.8pt,
+        text width=8.0cm, minimum height=1.0cm,
+        align=center, inner sep=7pt
+    },
+    flow/.style={-{Stealth[length=2.2mm]}, line width=0.9pt},
+    note/.style={font=\small, align=center}
+}
+
+\title{\textbf{REDOX-CASCADE}\\
+\large Theoretical Modelling of Redox-Assisted PUREX Separation}
+\author{Project Proposal}
+\date{\today}
+
+\begin{document}
+\maketitle
+
+\section*{Project Proposal}
+
+The proposed project aims to develop a theoretical model of a PUREX-based
+liquid--liquid extraction cascade, focusing on the extraction, scrubbing, and
+stripping sections and the representation of plutonium redox conversion.
+The model considers nitric acid, Pu(IV), and Pu(III) in the aqueous and
+organic phases, together with hydroxylamine nitrate (HAN) and hydrazine as
+aqueous-phase reducing agents.
+
+A simplified stoichiometric approach is used to represent the reduction of
+Pu(IV) to Pu(III). The model assumes that one mole of HAN reduces two moles
+of Pu(IV), while one mole of hydrazine reduces four moles of Pu(IV).
+The two reductants are treated as independent contributors, with their
+contributions allocated proportionally according to their available reducing
+capacities when Pu(IV) is limiting. Redox conversion is treated as
+instantaneous and stoichiometrically limited; reaction kinetics and alternative
+reductant oxidation pathways are outside the present model. Proton generation
+is not included in the nitric-acid balance.
+
+The cascade is represented by stage-wise material balances coupled with
+phase-distribution relationships. The extraction, scrubbing, and stripping
+sections are connected through organic-phase transfer and an aqueous
+scrub-raffinate recycle. Numerical methods are used to solve the coupled
+stage equations and estimate component concentration profiles throughout
+the cascade.
+
+The resulting computational framework is intended to examine the predicted
+effects of phase distribution, stage configuration, aqueous recycle, and the
+specified redox assumptions on the modelled separation behaviour. It is a
+theoretical study and is not presented as a validated representation of an
+industrial process.
+
+\section*{Conceptual Flowchart}
+
+\begin{center}
+\begin{tikzpicture}[node distance=8mm]
+    \node[process] (feed) {\textbf{Feed streams}\\
+        Aqueous feed: nitric acid and Pu(IV)\\
+        Lean organic solvent};
+    \node[process, below=of feed] (ext) {\textbf{Extraction section}\\
+        Stage-wise aqueous--organic phase distribution};
+    \node[process, below=of ext] (scrub) {\textbf{Scrubbing section}\\
+        Loaded organic contacts scrub aqueous feed};
+    \node[process, below=of scrub] (strip) {\textbf{Stripping section}\\
+        Organic phase contacts aqueous feed containing HAN and hydrazine};
+    \node[process, below=of strip] (results) {\textbf{Model results}\\
+        Stage concentration profiles and material-balance results};
+
+    \draw[flow] (feed) -- (ext);
+    \draw[flow] (ext) -- (scrub);
+    \draw[flow] (scrub) -- (strip);
+    \draw[flow] (strip) -- (results);
+
+    % Aqueous scrub raffinate recycle, shown simply at the side.
+    \draw[flow] (scrub.west) -- ++(-1.25,0)
+        node[note, midway, left, text width=2.0cm] {Aqueous\\raffinate recycle}
+        |- (ext.west);
+\end{tikzpicture}
+\end{center}
+
+\vfill
+\noindent\textit{Scope note:} The flowchart is a conceptual representation of
+the model structure. It does not specify equipment design or operating
+conditions.
+
+\end{document}
